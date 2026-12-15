@@ -18,3 +18,7 @@ gem 'bigdecimal'
 
 gem 'mysql2', group: :mysql
 gem 'sqlite3'
+
+# Duel requires Ruby 3.3 or later
+gem 'duel', '~> 0.4.0' if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.3')
+gem 'stackprof', platforms: :mri
