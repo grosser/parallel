@@ -4,6 +4,8 @@
 
 ### Added / Fixed / Changed
 
+- `processor_count` is at least 1 when the cpu quota is less than 1 cpu
+
 ## 2.3.0
 
 ### Added

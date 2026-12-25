@@ -37,8 +37,18 @@ describe Parallel do
       Parallel.instance_variable_set(:@processor_count, nil)
     end
 
+    after do
+      Parallel.instance_variable_set(:@processor_count, nil)
+    end
+
     it "returns a number" do
       (1..999).should include(Parallel.processor_count)
+    end
+
+    it "is at least 1 when the cpu quota is less than 1 cpu" do
+      require 'concurrent-ruby'
+      Concurrent.should_receive(:available_processor_count).and_return(0.5)
+      Parallel.processor_count.should == 1
     end
   end
 

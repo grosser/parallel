@@ -800,7 +800,7 @@ module Parallel
     def available_processor_count
       gem 'concurrent-ruby', '>= 1.3.4'
       require 'concurrent-ruby'
-      Concurrent.available_processor_count.floor
+      [Concurrent.available_processor_count.floor, 1].max # a cpu quota can be less than 1 cpu
     rescue LoadError
       require 'etc'
       Etc.nprocessors
