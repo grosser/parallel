@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+## 2.3.1
 
 - `processor_count` is at least 1 when the cpu quota is less than 1 cpu
 
