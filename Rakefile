@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 require 'bundler/setup'
 require 'bundler/gem_tasks'
+
 require 'bump/tasks'
-require "rspec/core/rake_task"
+# move CHANGELOG.md "Unreleased" entries under the new version heading on bump
+Bump.changelog = true
 
 task default: ["spec", "rubocop"]
 
+require "rspec/core/rake_task"
 RSpec::Core::RakeTask.new(:spec)
 
 desc "Run rubocop"
