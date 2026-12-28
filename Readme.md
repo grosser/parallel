@@ -10,6 +10,8 @@ Best suited for map-reduce or e.g. parallel downloads/uploads.
 Install
 =======
 
+Parallel 2.x requires Ruby 3.3 or newer.
+
 ```Bash
 gem install parallel
 ```
@@ -71,7 +73,6 @@ Processes/Threads are workers, they grab the next piece of work when they finish
  - No extra memory used
 
 ### Ractors
- - Ruby 3.0+ only
  - Speedup for blocking operations
  - No extra memory used
  - Very fast to spawn
