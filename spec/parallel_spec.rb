@@ -523,11 +523,33 @@ describe Parallel do
     it "yields object and index" do
       ruby("spec/cases/flat_map.rb 2>&1").should == '["a", ["a"], "b", ["b"]]'
     end
+
+    it "returns Break value without flattening" do
+      Parallel.flat_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break if i == 2 }.should be_nil
+      Parallel.flat_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break, i if i == 2 }.should == 2
+      Parallel.flat_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break, [[1], [2]] if i == 2 }
+        .should == [[1], [2]]
+      Parallel.flat_map([1, 2, 3], in_threads: 2) { |i| raise Parallel::Break, i if i == 2 }.should == 2
+      Parallel.flat_map([1, 2, 3], in_processes: 2) { |i| raise Parallel::Break, [[1], [2]] if i == 2 }
+        .should == [[1], [2]]
+      Parallel.flat_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Kill, :stopped if i == 2 }.should == :stopped
+    end
   end
 
   describe ".filter_map" do
     it "yields object" do
       ruby("spec/cases/filter_map.rb 2>&1").should == '["a", "c"]'
+    end
+
+    it "returns Break value without filtering" do
+      Parallel.filter_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break if i == 2 }.should be_nil
+      Parallel.filter_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break, i if i == 2 }.should == 2
+      Parallel.filter_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Break, [false, 1] if i == 2 }
+        .should == [false, 1]
+      Parallel.filter_map([1, 2, 3], in_threads: 2) { |i| raise Parallel::Break, i if i == 2 }.should == 2
+      Parallel.filter_map([1, 2, 3], in_processes: 2) { |i| raise Parallel::Break, [false, 1] if i == 2 }
+        .should == [false, 1]
+      Parallel.filter_map([1, 2, 3], in_threads: 0) { |i| raise Parallel::Kill, false if i == 2 }.should == false
     end
   end
 

@@ -263,6 +263,71 @@ module Parallel
     end
 
     def map(source, options = {}, &block)
+      result = map_or_break(source, options, &block)
+      result.is_a?(Break) ? result.value : result
+    end
+
+    def map_with_index(array, options = {}, &block)
+      map(array, options.merge(with_index: true), &block)
+    end
+
+    def flat_map(...)
+      result = map_or_break(...)
+      result.is_a?(Break) ? result.value : result.flatten(1)
+    end
+
+    def filter_map(...)
+      result = map_or_break(...)
+      result.is_a?(Break) ? result.value : result.select { |value| value }
+    end
+
+    # Number of physical processor cores on the current system.
+    def physical_processor_count
+      @physical_processor_count ||= begin
+        ppc =
+          case RbConfig::CONFIG["target_os"]
+          when /darwin[12]/
+            IO.popen("/usr/sbin/sysctl -n hw.physicalcpu").read.to_i
+          when /linux/
+            cores = {} # unique physical ID / core ID combinations
+            phy = 0
+            File.read("/proc/cpuinfo").scan(/^physical id.*|^core id.*/) do |ln|
+              if ln.start_with?("physical")
+                phy = ln[/\d+/]
+              elsif ln.start_with?("core")
+                cid = "#{phy}:#{ln[/\d+/]}"
+                cores[cid] = true unless cores[cid]
+              end
+            end
+            cores.count
+          when /mswin|mingw/
+            physical_processor_count_windows
+          else
+            processor_count
+          end
+        # fall back to logical count if physical info is invalid
+        ppc > 0 ? ppc : processor_count
+      end
+    end
+
+    # Number of processors seen by the OS or value considering CPU quota if the process is inside a cgroup,
+    # used for process scheduling
+    def processor_count
+      @processor_count ||= Integer(ENV['PARALLEL_PROCESSOR_COUNT'] || available_processor_count)
+    end
+
+    def worker_number
+      Thread.current[:parallel_worker_number]
+    end
+
+    # TODO: this does not work when doing threads in forks, so should remove and yield the number instead if needed
+    def worker_number=(worker_num)
+      Thread.current[:parallel_worker_number] = worker_num
+    end
+
+    private
+
+    def map_or_break(source, options = {}, &block)
       options = options.dup
       options[:mutex] = Mutex.new
 
@@ -317,68 +382,10 @@ module Parallel
           work_in_processes(job_factory, options.merge(count: size), &block)
         end
 
-      return result.value if result.is_a?(Break)
+      return result if result.is_a?(Break)
       raise result if result.is_a?(Exception)
       discard_results ? source : result
     end
-
-    def map_with_index(array, options = {}, &block)
-      map(array, options.merge(with_index: true), &block)
-    end
-
-    def flat_map(...)
-      map(...).flatten(1)
-    end
-
-    def filter_map(...)
-      map(...).select { |value| value }
-    end
-
-    # Number of physical processor cores on the current system.
-    def physical_processor_count
-      @physical_processor_count ||= begin
-        ppc =
-          case RbConfig::CONFIG["target_os"]
-          when /darwin[12]/
-            IO.popen("/usr/sbin/sysctl -n hw.physicalcpu").read.to_i
-          when /linux/
-            cores = {} # unique physical ID / core ID combinations
-            phy = 0
-            File.read("/proc/cpuinfo").scan(/^physical id.*|^core id.*/) do |ln|
-              if ln.start_with?("physical")
-                phy = ln[/\d+/]
-              elsif ln.start_with?("core")
-                cid = "#{phy}:#{ln[/\d+/]}"
-                cores[cid] = true unless cores[cid]
-              end
-            end
-            cores.count
-          when /mswin|mingw/
-            physical_processor_count_windows
-          else
-            processor_count
-          end
-        # fall back to logical count if physical info is invalid
-        ppc > 0 ? ppc : processor_count
-      end
-    end
-
-    # Number of processors seen by the OS or value considering CPU quota if the process is inside a cgroup,
-    # used for process scheduling
-    def processor_count
-      @processor_count ||= Integer(ENV['PARALLEL_PROCESSOR_COUNT'] || available_processor_count)
-    end
-
-    def worker_number
-      Thread.current[:parallel_worker_number]
-    end
-
-    # TODO: this does not work when doing threads in forks, so should remove and yield the number instead if needed
-    def worker_number=(worker_num)
-      Thread.current[:parallel_worker_number] = worker_num
-    end
-
-    private
 
     def physical_processor_count_windows
       # Get-CimInstance introduced in PowerShell 3 or earlier: https://learn.microsoft.com/en-us/previous-versions/powershell/module/cimcmdlets/get-ciminstance?view=powershell-3.0
