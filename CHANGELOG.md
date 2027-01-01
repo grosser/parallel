@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## 2.4.0
+
+- Return Parallel::Break values verbatim from flat_map and filter_map
+
 ## 2.3.1
 
 - `processor_count` is at least 1 when the cpu quota is less than 1 cpu
